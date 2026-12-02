@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ड्युटी QR आणि इमर्जन्सी मॅनेजमेंट डेमो</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #1d4ed8;
+    --primary-dark: #1e3a8a;
+    --danger: #dc2626;
+    --danger-dark: #991b1b;
+    --success: #15803d;
+    --warning: #b45309;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+
+  .demo-bar {
+    background: #fef08a;
+    border-bottom: 2px solid #eab308;
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .demo-bar strong { color: #713f12; }
+  .demo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: var(--danger-dark); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px 0;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .container { max-width: 1160px; margin: 16px auto; padding: 0 14px 40px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .stat-num { font-size: 24px; font-weight: 700; color: var(--primary-dark); }
+  .stat-label { font-size: 12px; color: var(--muted); }
+
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  textarea { min-height: 110px; font-family: monospace; font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; font-weight: 700; color: #334155; }
+
+  .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .badge-present { background: #dcfce7; color: #166534; }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-emergency { background: #fee2e2; color: #991b1b; }
+
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .qr-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; background: #fff; }
+  .qr-box { display: flex; justify-content: center; margin: 8px 0; min-height: 128px; align-items: center; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; max-width: 480px; width: 100%; padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+  .modal h3 { margin: 0 0 10px; }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none; z-index: 60;
+  }
+  .toast.show { display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="demo-bar">
+  <div><strong>🎬 DEMO MODE:</strong> ५–६ अंकी ID (`10452`, `589214`, `20987`...), QR हजेरी आणि इमर्जन्सी ड्युटी बदल डेमो</div>
+  <div class="demo-actions">
+    <button class="btn btn-outline btn-sm" onclick="loadDemoData()">⚡ Load Demo Data</button>
+    <button class="btn btn-outline btn-sm" onclick="quickUnlockAdmin()">🔓 Admin Unlock (1234)</button>
+    <button class="btn btn-outline btn-sm" onclick="resetAllData()">♻️ Reset</button>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>📋 ड्युटी QR आणि इमर्जन्सी मॅनेजमेंट</h1>
+    <p>५–६ अंकी एम्प्लॉई ID • ड्युटी ठिकाणे व QR कोड • ऐनवेळी इमर्जन्सी ड्युटी बदल</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn btn-danger" onclick="openEmergencyModal()">🚨 इमर्जन्सी ड्युटी बदल</button>
+    <button class="btn btn-outline" onclick="exportCSV()">📥 CSV रिपोर्ट</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="admin" onclick="switchTab('admin')">👨‍💼 मॅनेजर / ड्युटी लिस्ट</button>
+  <button class="tab-btn" data-tab="checkin" onclick="switchTab('checkin')">📱 एम्प्लॉई QR / Check-In</button>
+  <button class="tab-btn" data-tab="qr" onclick="switchTab('qr')">🔳 ड्युटी ठिकाणे व QR कोड</button>
+  <button class="tab-btn" data-tab="master" onclick="switchTab('master')">👥 एम्प्लॉई मास्टर (Bulk)</button>
+</div>
+
+<div class="container">
+  <!-- TAB 1: ADMIN -->
+  <section id="tab-admin" class="tab-panel">
+    <div id="admin-lock-box" class="card">
+      <h3>🔒 मॅनेजर डॅशबोर्ड लॉक आहे</h3>
+      <p style="color:var(--muted); font-size:13px;">डेमो PIN: <strong>1234</strong> टाका किंवा वरच्या <strong>Admin Unlock (1234)</strong> बटणावर क्लिक करा.</p>
+      <div style="display:flex; gap:8px; max-width:300px;">
+        <input id="pin-input" type="password" maxlength="6" placeholder="PIN टाका (1234)" />
+        <button class="btn btn-primary" onclick="verifyPin()">उघडा</button>
+      </div>
+    </div>
+
+    <div id="admin-content" class="hidden">
+      <div class="stats">
+        <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-label">एकूण एम्प्लॉई</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-present" style="color:var(--success)">0</div><div class="stat-label">QR हजेरी पूर्ण</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-pending" style="color:var(--warning)">0</div><div class="stat-label">हजेरी बाकी</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-emergency" style="color:var(--danger)">0</div><div class="stat-label">इमर्जन्सी बदल</div></div>
+      </div>
+
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label>५–६ अंकी ID किंवा नावाने शोधा</label>
+            <input id="search-emp" type="text" placeholder="उदा. 10452 किंवा नाव..." oninput="renderDutyTable()" />
+          </div>
+          <div>
+            <label>ड्युटी ठिकाणानुसार फिल्टर</label>
+            <select id="filter-loc" onchange="renderDutyTable()"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID (5–6 अंक)</th>
+              <th>नाव</th>
+              <th>मोबाइल</th>
+              <th>सध्याचे ड्युटी ठिकाण</th>
+              <th>स्थिती</th>
+              <th>कृती</th>
+            </tr>
+          </thead>
+          <tbody id="duty-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: EMPLOYEE QR / CHECK-IN -->
+  <section id="tab-checkin" class="tab-panel hidden">
+    <div class="card" style="max-width:520px; margin:0 auto;">
+      <h3>📱 एम्प्लॉई ड्युटी Check-In</h3>
+      <p style="font-size:13px; color:var(--muted);">ड्युटी ठिकाणचा QR स्कॅन केल्यानंतर किंवा थेट येथे ५–६ अंकी ID टाकून हजेरी नोंदवा.</p>
+
+      <div style="margin-bottom:10px;">
+        <label>५–६ अंकी एम्प्लॉई ID</label>
+        <input id="checkin-id" type="text" inputmode="numeric" maxlength="6" placeholder="उदा. 10452" oninput="previewEmployee()" />
+        <div id="checkin-emp-info" style="font-size:12px; color:var(--primary-dark); margin-top:4px; font-weight:600;"></div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label>ड्युटीचे ठिकाण (QR मधून आपोआप किंवा यादीतून निवडा)</label>
+        <select id="checkin-loc"></select>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="submitCheckIn()">✅ ड्युटीवर हजर (Check-In)</button>
+        <button class="btn btn-outline" onclick="switchTab('qr')">🔳 QR यादी पहा</button>
+      </div>
+
+      <div id="checkin-result" style="margin-top:12px; font-size:13px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LOCATIONS & QR -->
+  <section id="tab-qr" class="tab-panel hidden">
+    <div class="card">
+      <h3>➕ नवीन ड्युटी ठिकाण जोडा</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="new-loc-name" type="text" placeholder="ठिकाणाचे नाव (उदा. साइट क्र. 16 - सांगली)" style="flex:1; min-width:220px;" />
+        <button class="btn btn-primary" onclick="addLocation()">+ ठिकाण जोडा</button>
+      </div>
+    </div>
+    <div id="qr-grid" class="qr-grid"></div>
+  </section>
+
+  <!-- TAB 4: EMPLOYEE MASTER -->
+  <section id="tab-master" class="tab-panel hidden">
+    <div class="card">
+      <h3>👥 एम्प्लॉई मास्टर (Bulk Paste: ID, नाव, मोबाइल, ठिकाण)</h3>
+      <p style="font-size:12px; color:var(--muted);">प्रत्येक ओळ: <code>ID, नाव, मोबाइल, ड्युटी ठिकाण</code> (ID ५ किंवा ६ अंकी असावा, उदा. <code>10452, राहुल पाटील, 9822011122, प्लांट गेट १</code>)</p>
+      <textarea id="bulk-input"></textarea>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveBulkEmployees()">💾 लिस्ट सेव्ह करा</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- EMERGENCY DUTY CHANGE MODAL -->
+<div id="emergency-modal" class="modal-backdrop">
+  <div class="modal">
+    <h3>🚨 ऐनवेळी इमर्जन्सी ड्युटी बदल</h3>
+    <div style="margin-bottom:10px;">
+      <label>५–६ अंकी एम्प्लॉई ID टाका</label>
+      <input id="emg-id" type="text" inputmode="numeric" maxlength="6" placeholder="उदा. 589214" oninput="loadEmergencyEmployee()" />
+    </div>
+    <div id="emg-current-box" style="background:#fef2f2; border:1px solid #fecaca; padding:10px; border-radius:8px; font-size:13px; margin-bottom:10px;">
+      ID टाकल्यावर सध्याची माहिती दिसेल.
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>नवीन ड्युटी ठिकाण निवडा</label>
+      <select id="emg-new-loc"></select>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>बदलाचे कारण (ऐच्छिक)</label>
+      <input id="emg-reason" type="text" placeholder="उदा. तातडीची शिफ्ट बदली / अनुपस्थिती" />
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="closeEmergencyModal()">बंद करा</button>
+      <button class="btn btn-danger" onclick="applyEmergencyChange(false)">🚨 ड्युटी बदला</button>
+      <button class="btn btn-success" onclick="applyEmergencyChange(true)">📲 WhatsApp वर पाठवा</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const ADMIN_PIN = "1234";
+const STORAGE_KEY = "duty_qr_demo_v1";
+
+const DEFAULT_LOCATIONS = [
+  "प्लांट गेट १ - मुख्य प्रवेश",
+  "वेअरहाऊस युनिट A",
+  "पॅकिंग लाईन क्र. २",
+  "क्वालिटी लॅब विभाग",
+  "डिस्पॅच व लोडिंग झोन",
+  "मेन ऑफिस रिसेप्शन",
+  "युनिट ३ - सांगली रोड",
+  "स्टोअर रूम क्र. ४"
+];
+
+const DEFAULT_EMPLOYEES = [
+  { id: "10452", name: "राहुल पाटील", phone: "9822010452", loc: "प्लांट गेट १ - मुख्य प्रवेश", status: "Pending", checkInTime: "-", emergency: false },
+  { id: "589214", name: "स्नेहल देशमुख", phone: "9822058921", loc: "क्वालिटी लॅब विभाग", status: "Present", checkInTime: "09:05 AM", emergency: false },
+  { id: "20987", name: "अमित जाधव", phone: "9822020987", loc: "वेअरहाऊस युनिट A", status: "Pending", checkInTime: "-", emergency: false },
+  { id: "741258", name: "पूजा कुलकर्णी", phone: "9822074125", loc: "मेन ऑफिस रिसेप्शन", status: "Present", checkInTime: "08:58 AM", emergency: false },
+  { id: "90341", name: "विक्रम शिंदे", phone: "9822090341", loc: "डिस्पॅच व लोडिंग झोन", status: "Pending", checkInTime: "-", emergency: false },
+  { id: "312456", name: "संदीप पवार", phone: "9822031245", loc: "पॅकिंग लाईन क्र. २", status: "Pending", checkInTime: "-", emergency: false },
+  { id: "65432", name: "कविता मोरे", phone: "9822065432", loc: "युनिट ३ - सांगली रोड", status: "Present", checkInTime: "09:12 AM", emergency: false },
+  { id: "884120", name: "प्रशांत गायकवाड", phone: "9822088412", loc: "स्टोअर रूम क्र. ४", status: "Pending", checkInTime: "-", emergency: false }
+];
+
+let state = loadState();
+let adminUnlocked = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    locations: [...DEFAULT_LOCATIONS],
+    employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES))
+  };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("tab-" + tabName).classList.remove("hidden");
+  if (tabName === "qr") renderQRGrid();
+  if (tabName === "checkin") populateLocationSelects();
+  if (tabName === "master") syncBulkTextarea();
+  if (tabName === "admin") renderAdminView();
+}
+
+function verifyPin() {
+  const val = document.getElementById("pin-input").value.trim();
+  if (val === ADMIN_PIN) {
+    adminUnlocked = true;
+    renderAdminView();
+    showToast("मॅनेजर डॅशबोर्ड अनलॉक झाला");
+  } else {
+    showToast("चुकीचा PIN! डेमो PIN: 1234");
+  }
+}
+
+function quickUnlockAdmin() {
+  adminUnlocked = true;
+  switchTab("admin");
+  renderAdminView();
+  showToast("Admin Unlocked (PIN: 1234)");
+}
+
+function renderAdminView() {
+  document.getElementById("admin-lock-box").classList.toggle("hidden", adminUnlocked);
+  document.getElementById("admin-content").classList.toggle("hidden", !adminUnlocked);
+  if (!adminUnlocked) return;
+  populateLocationSelects();
+  updateStats();
+  renderDutyTable();
+}
+
+function populateLocationSelects() {
+  const filterSel = document.getElementById("filter-loc");
+  const checkinSel = document.getElementById("checkin-loc");
+  const emgSel = document.getElementById("emg-new-loc");
+
+  const prevFilter = filterSel ? filterSel.value : "ALL";
+  if (filterSel) {
+    filterSel.innerHTML = `<option value="ALL">सर्व ठिकाणे (${state.locations.length})</option>` +
+      state.locations.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+    filterSel.value = prevFilter || "ALL";
+  }
+
+  if (checkinSel) {
+    const prevCheck = checkinSel.value;
+    checkinSel.innerHTML = state.locations.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+    if (prevCheck && state.locations.includes(prevCheck)) checkinSel.value = prevCheck;
+  }
+
+  if (emgSel) {
+    emgSel.innerHTML = state.locations.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+  }
+}
+
+function updateStats() {
+  const total = state.employees.length;
+  const present = state.employees.filter(e => e.status === "Present").length;
+  const emergency = state.employees.filter(e => e.emergency).length;
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-present").textContent = present;
+  document.getElementById("stat-pending").textContent = Math.max(0, total - present);
+  document.getElementById("stat-emergency").textContent = emergency;
+}
+
+function renderDutyTable() {
+  const q = (document.getElementById("search-emp")?.value || "").trim().toLowerCase();
+  const locFilter = document.getElementById("filter-loc")?.value || "ALL";
+  const tbody = document.getElementById("duty-tbody");
+  if (!tbody) return;
+
+  const list = state.employees.filter(e => {
+    const matchQ = !q || e.id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.phone.includes(q);
+    const matchL = locFilter === "ALL" || e.loc === locFilter;
+    return matchQ && matchL;
+  });
+
+  tbody.innerHTML = list.map(e => `
+    <tr>
+      <td><strong>${esc(e.id)}</strong></td>
+      <td>${esc(e.name)}</td>
+      <td>${esc(e.phone)}</td>
+      <td>${esc(e.loc)}</td>
+      <td>
+        <span class="badge ${e.status === "Present" ? "badge-present" : "badge-pending"}">
+          ${e.status === "Present" ? "हजर (" + esc(e.checkInTime) + ")" : "बाकी"}
+        </span>
+        ${e.emergency ? `<span class="badge badge-emergency">🚨 बदल</span>` : ""}
+      </td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="openEmergencyModal('${esc(e.id)}')">🚨 बदल</button>
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--muted);">कोणताही रेकॉर्ड आढळला नाही</td></tr>`;
+}
+
+function previewEmployee() {
+  const id = document.getElementById("checkin-id").value.trim();
+  const info = document.getElementById("checkin-emp-info");
+  if (!/^\d{5,6}$/.test(id)) {
+    info.textContent = id ? "कृपया ५ किंवा ६ अंकी ID टाका." : "";
+    return;
+  }
+  const emp = state.employees.find(e => e.id === id);
+  if (emp) {
+    info.textContent = `कर्मचारी: ${emp.name} (${emp.phone}) • नेमकी ड्युटी: ${emp.loc}`;
+    document.getElementById("checkin-loc").value = emp.loc;
+  } else {
+    info.textContent = `नवीन ID (${id}) — हजेरी केल्यावर नोंद होईल.`;
+  }
+}
+
+function submitCheckIn() {
+  const id = document.getElementById("checkin-id").value.trim();
+  const loc = document.getElementById("checkin-loc").value;
+  const resEl = document.getElementById("checkin-result");
+
+  if (!/^\d{5,6}$/.test(id)) {
+    resEl.innerHTML = `<span style="color:var(--danger); font-weight:600;">❌ ID ५ किंवा ६ अंकी असावा.</span>`;
+    return;
+  }
+
+  const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  let emp = state.employees.find(e => e.id === id);
+  if (emp) {
+    emp.loc = loc;
+    emp.status = "Present";
+    emp.checkInTime = nowTime;
+  } else {
+    emp = { id, name: "कर्मचारी #" + id, phone: "-", loc, status: "Present", checkInTime: nowTime, emergency: false };
+    state.employees.push(emp);
+  }
+
+  saveState();
+  resEl.innerHTML = `<div style="background:#dcfce7; color:#166534; padding:10px; border-radius:8px; font-weight:600;">
+    ✅ ${esc(emp.name)} (ID: ${esc(emp.id)}) यांची हजेरी <strong>${esc(loc)}</strong> येथे (${nowTime}) नोंदवली गेली!
+  </div>`;
+  showToast("QR / Check-In यशस्वी!");
+}
+
+function addLocation() {
+  const inp = document.getElementById("new-loc-name");
+  const name = inp.value.trim();
+  if (!name) return;
+  if (!state.locations.includes(name)) {
+    state.locations.push(name);
+    saveState();
+    inp.value = "";
+    populateLocationSelects();
+    renderQRGrid();
+    showToast("नवीन ड्युटी ठिकाण जोडले");
+  }
+}
+
+function renderQRGrid() {
+  const grid = document.getElementById("qr-grid");
+  const baseUrl = window.location.href.split("#")[0].split("?")[0];
+  grid.innerHTML = state.locations.map((loc, idx) => {
+    const qrTarget = `${baseUrl}?loc=${encodeURIComponent(loc)}#checkin`;
+    const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=${encodeURIComponent(qrTarget)}`;
+    return `
+      <div class="qr-card">
+        <div style="font-size:11px; color:var(--muted);">ठिकाण #${idx + 1}</div>
+        <div style="font-weight:700; margin:4px 0;">${esc(loc)}</div>
+        <div class="qr-box">
+          <img src="${qrApi}" alt="QR ${esc(loc)}" width="128" height="128" onerror="this.replaceWith(document.createTextNode('QR Preview'))" />
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="simulateScan('${esc(loc)}')">📲 Simulate QR Scan</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function simulateScan(loc) {
+  switchTab("checkin");
+  populateLocationSelects();
+  document.getElementById("checkin-loc").value = loc;
+  document.getElementById("checkin-id").focus();
+  showToast(`QR स्कॅन: ${loc}`);
+}
+
+function openEmergencyModal(preId = "") {
+  populateLocationSelects();
+  document.getElementById("emg-id").value = preId || "";
+  document.getElementById("emg-reason").value = "";
+  loadEmergencyEmployee();
+  document.getElementById("emergency-modal").classList.add("open");
+}
+
+function closeEmergencyModal() {
+  document.getElementById("emergency-modal").classList.remove("open");
+}
+
+function loadEmergencyEmployee() {
+  const id = document.getElementById("emg-id").value.trim();
+  const box = document.getElementById("emg-current-box");
+  if (!id) {
+    box.textContent = "ID टाकल्यावर सध्याची माहिती दिसेल.";
+    return;
+  }
+  const emp = state.employees.find(e => e.id === id);
+  if (emp) {
+    box.innerHTML = `<strong>${esc(emp.name)}</strong> (ID: <strong>${esc(emp.id)}</strong>, मो: ${esc(emp.phone)})<br/>सध्याची ड्युटी: <strong>${esc(emp.loc)}</strong>`;
+  } else {
+    box.innerHTML = `ID <strong>${esc(id)}</strong> सापडला नाही — नवीन ड्युटी तात्काळ नोंदवली जाईल.`;
+  }
+}
+
+function applyEmergencyChange(sendWhatsApp) {
+  const id = document.getElementById("emg-id").value.trim();
+  const newLoc = document.getElementById("emg-new-loc").value;
+  const reason = document.getElementById("emg-reason").value.trim();
+
+  if (!/^\d{5,6}$/.test(id)) {
+    showToast("कृपया ५ किंवा ६ अंकी ID टाका");
+    return;
+  }
+
+  let emp = state.employees.find(e => e.id === id);
+  const oldLoc = emp ? emp.loc : "अज्ञात";
+  if (emp) {
+    emp.loc = newLoc;
+    emp.emergency = true;
+  } else {
+    emp = { id, name: "कर्मचारी #" + id, phone: "", loc: newLoc, status: "Pending", checkInTime: "-", emergency: true };
+    state.employees.push(emp);
+  }
+
+  saveState();
+  renderAdminView();
+  closeEmergencyModal();
+  showToast(`इमर्जन्सी ड्युटी बदलली: ${emp.name} -> ${newLoc}`);
+
+  if (sendWhatsApp) {
+    const msg = `🚨 *इमर्जन्सी ड्युटी बदल*\nकर्मचारी: ${emp.name} (ID: ${emp.id})\nजुनी ड्युटी: ${oldLoc}\n*नवीन ड्युटी:* ${newLoc}${reason ? "\nकारण: " + reason : ""}`;
+    const phoneClean = (emp.phone || "").replace(/\D/g, "");
+    const waUrl = phoneClean.length >= 10
+      ? `https://wa.me/91${phoneClean.slice(-10)}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, "_blank");
+  }
+}
+
+function syncBulkTextarea() {
+  document.getElementById("bulk-input").value = state.employees
+    .map(e => `${e.id}, ${e.name}, ${e.phone}, ${e.loc}`)
+    .join("\n");
+}
+
+function saveBulkEmployees() {
+  const lines = document.getElementById("bulk-input").value.split("\n").map(l => l.trim()).filter(Boolean);
+  const parsed = [];
+  for (const line of lines) {
+    const [idRaw, nameRaw, phoneRaw, locRaw] = line.split(",").map(s => (s || "").trim());
+    if (!/^\d{5,6}$/.test(idRaw)) continue;
+    const existing = state.employees.find(e => e.id === idRaw);
+    const loc = locRaw || state.locations[0] || "मुख्य साइट";
+    if (locRaw && !state.locations.includes(locRaw)) state.locations.push(locRaw);
+    parsed.push({
+      id: idRaw,
+      name: nameRaw || ("कर्मचारी #" + idRaw),
+      phone: phoneRaw || "-",
+      loc,
+      status: existing ? existing.status : "Pending",
+      checkInTime: existing ? existing.checkInTime : "-",
+      emergency: existing ? existing.emergency : false
+    });
+  }
+  if (!parsed.length) {
+    showToast("किमान १ वैध ५–६ अंकी ID असलेली ओळ असावी");
+    return;
+  }
+  state.employees = parsed;
+  saveState();
+  populateLocationSelects();
+  showToast(`${parsed.length} एम्प्लॉई सेव्ह झाले`);
+}
+
+function exportCSV() {
+  const rows = [["ID", "Name", "Phone", "Duty Location", "Status", "CheckIn Time", "Emergency Change"]];
+  state.employees.forEach(e => rows.push([e.id, e.name, e.phone, e.loc, e.status, e.checkInTime, e.emergency ? "Yes" : "No"]));
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "duty_report.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function loadDemoData() {
+  state = {
+    locations: [...DEFAULT_LOCATIONS],
+    employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES))
+  };
+  saveState();
+  populateLocationSelects();
+  if (adminUnlocked) renderAdminView();
+  if (!document.getElementById("tab-qr").classList.contains("hidden")) renderQRGrid();
+  if (!document.getElementById("tab-master").classList.contains("hidden")) syncBulkTextarea();
+  showToast("Demo Data लोड झाला");
+}
+
+function resetAllData() {
+  localStorage.removeItem(STORAGE_KEY);
+  state = loadState();
+  populateLocationSelects();
+  if (adminUnlocked) renderAdminView();
+  showToast("डेटा रीसेट झाला");
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
+}
+
+// URL ?loc=... support when scanned via QR
+(function init() {
+  populateLocationSelects();
+  const params = new URLSearchParams(window.location.search);
+  const qLoc = params.get("loc");
+  if (qLoc) {
+    if (!state.locations.includes(qLoc)) {
+      state.locations.push(qLoc);
+      saveState();
+      populateLocationSelects();
+    }
+    switchTab("checkin");
+    document.getElementById("checkin-loc").value = qLoc;
+  }
+})();
+</script>
+</body>
+</html>
